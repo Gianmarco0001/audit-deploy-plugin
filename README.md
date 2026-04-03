@@ -31,19 +31,33 @@ Opus resta libero per il lavoro principale.
 
 ## Installazione
 
-### Da GitHub (consigliato)
+### Metodo 1 — Clone da GitHub (consigliato)
+
+```bash
+git clone https://github.com/Gianmarco0001/audit-deploy-plugin.git
+cp -r audit-deploy-plugin/skills/audit-deploy ~/.claude/skills/audit-deploy
+```
+
+Dopo questi 2 comandi, `/audit-deploy` sara' disponibile in Claude Code.
+
+### Metodo 2 — One-liner
+
+```bash
+git clone https://github.com/Gianmarco0001/audit-deploy-plugin.git /tmp/adp && cp -r /tmp/adp/skills/audit-deploy ~/.claude/skills/audit-deploy && rm -rf /tmp/adp
+```
+
+### Metodo 3 — Plugin marketplace (se disponibile nella tua versione)
 
 ```bash
 # In Claude Code:
-/plugin marketplace add TUOUSERNAME/audit-deploy-netsons
-/plugin install audit-deploy-netsons@TUOUSERNAME
+/plugin marketplace add Gianmarco0001/audit-deploy-plugin
+/plugin install audit-deploy-netsons@Gianmarco0001
 ```
 
-### Manuale (copia locale)
+### Aggiornamento
 
 ```bash
-# Copia la directory del plugin nella cartella plugins di Claude Code
-cp -r audit-deploy-plugin ~/.claude/plugins/audit-deploy-netsons
+cd audit-deploy-plugin && git pull && cp -r skills/audit-deploy ~/.claude/skills/audit-deploy
 ```
 
 ## Uso
