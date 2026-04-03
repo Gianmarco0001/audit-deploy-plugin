@@ -1,0 +1,8 @@
+{
+  "name": "audit-deploy-netsons",
+  "description": "Audit completo pre-deploy per progetti PHP/JS su hosting Netsons. Lancia 10 agenti paralleli specializzati: backend PHP, frontend UI/UX, mobile UX, database/SQLi, cybersecurity OWASP 2025, integrita' algoritmica, SEO, GDPR/cookie (Garante italiano), ingegnerizzazione hosting, email/SMTP. Pipeline a 3 fasi con gestione intelligente dei modelli (Haiku pre-check, Sonnet audit, Haiku scoring).",
+  "version": "1.0.0",
+  "author": {
+    "name": "Gianmarco Benedetti"
+  }
+}
