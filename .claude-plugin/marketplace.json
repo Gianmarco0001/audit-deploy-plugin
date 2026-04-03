@@ -1,0 +1,15 @@
+{
+  "name": "Gianmarco0001",
+  "description": "Plugin di audit pre-deploy per progetti PHP/JS su hosting Netsons",
+  "plugins": [
+    {
+      "name": "audit-deploy-netsons",
+      "description": "Audit completo pre-deploy con 10 agenti paralleli: backend, frontend, mobile UX, database, OWASP, algoritmica, SEO, GDPR, hosting, email.",
+      "version": "1.0.0",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/Gianmarco0001/audit-deploy-plugin.git"
+      }
+    }
+  ]
+}
