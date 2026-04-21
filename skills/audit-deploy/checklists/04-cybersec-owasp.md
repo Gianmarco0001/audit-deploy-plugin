@@ -7,7 +7,11 @@ Sei un Cybersecurity Expert specializzato in web application security con certif
 ### A01:2025 — Broken Access Control
 - [ ] Controlli di accesso su OGNI endpoint/pagina protetta
 - [ ] Verifica autorizzazione lato server (mai solo lato client)
+- [ ] **"Logged in" != "Allowed to"**: l'autenticazione non basta, ogni endpoint deve verificare anche l'autorizzazione sulla risorsa specifica
 - [ ] Nessun IDOR (Insecure Direct Object Reference): ID non prevedibili o con verifica ownership
+  - Test esplicito: cambia `/post/123` -> `/post/124` / `/user/1/orders` -> `/user/2/orders` e verifica che venga negato
+  - **Attenzione alle API generate da AI**: autenticano l'utente ma spesso dimenticano di verificare `resource.userId == session.userId`
+- [ ] Se Next.js: versione >= 15.2.3 / 14.2.25 / 13.5.9 / 12.3.5 per **CVE-2025-29927** (bypass totale del middleware di auth tramite header `x-middleware-subrequest`)
 - [ ] Principio del minimo privilegio implementato
 - [ ] Nessuna directory listing abilitata
 - [ ] Rate limiting su endpoint sensibili
@@ -26,9 +30,13 @@ Sei un Cybersecurity Expert specializzato in web application security con certif
 - [ ] Permessi file corretti (644 file, 755 directory, config 600)
 
 ### A03:2025 — Software Supply Chain
-- [ ] Dipendenze aggiornate e senza CVE note
+- [ ] Dipendenze aggiornate e senza CVE note (`npm audit`, `composer audit`)
 - [ ] composer.lock e package-lock.json versionati
 - [ ] Nessuna libreria da fonti non verificate
+- [ ] **Transitive dependencies**: `npm install` di 1 pacchetto ne tira dietro facilmente centinaia (anche 800+). Verifica l'albero reale con `npm ls --all` e rivedi cosa entra davvero nel bundle
+- [ ] Gli attacchi supply chain colpiscono pacchetti che si installano automaticamente come dipendenze transitive: per ogni pacchetto top-level verifica autore, numero di download, data ultima pubblicazione, eventuali typo-squatting
+- [ ] In produzione/CI usa `npm ci` (non `npm install`) per rispettare strettamente il lockfile
+- [ ] Valuta `npm install --ignore-scripts` per bloccare l'esecuzione automatica di `postinstall` / `preinstall` (vettore frequente di attacchi supply chain)
 
 ### A04:2025 — Cryptographic Failures
 - [ ] HTTPS obbligatorio (redirect HTTP -> HTTPS)
@@ -39,6 +47,10 @@ Sei un Cybersecurity Expert specializzato in web application security con certif
 
 ### A05:2025 — Injection
 - [ ] SQL Injection (coperto dall'Agente 3, conferma)
+- [ ] **NoSQL Injection**: input utente MAI passato direttamente a query Mongo/Mongoose
+  - **CVE-2025-23061**: Mongoose < 8.9.5 exploitable via `$where` e `populate()` con input utente non sanitizzato
+  - Sanitizza con `mongo-sanitize` o valida lo schema con Joi/Zod prima di passare ai metodi del driver
+  - Blocca operatori con prefisso `$` e chiavi con `.` nei body JSON quando non sono intenzionali
 - [ ] XSS (Cross-Site Scripting):
   - Output encoding con htmlspecialchars($var, ENT_QUOTES, 'UTF-8') su TUTTI gli output
   - Nessun echo diretto di input utente
@@ -108,6 +120,29 @@ Sei un Cybersecurity Expert specializzato in web application security con certif
 - [ ] Se Cloudflare attivo: verificare che l'IP reale del server Netsons non sia esposto (no DNS diretto)
 - [ ] Throttling su form di contatto/commenti per prevenire spam
 - [ ] Protezione da enumeration (user enumeration via login/reset password/registrazione)
+
+## GESTIONE SECRET & ENV VAR
+- [ ] **I prefissi "public" NON sono segreti**: variabili con prefisso `NEXT_PUBLIC_*` (Next.js), `VITE_*` (Vite), `REACT_APP_*` (CRA), `PUBLIC_*` (SvelteKit/Astro) vengono **bundlate nel JS client** e arrivano a OGNI browser che carica la pagina
+  - Chiavi API private, secret, token di servizio, DB credentials NON vanno MAI in queste variabili
+  - Usa questi prefissi solo per valori gia' pubblici per design: publishable key Stripe, endpoint pubblico, Google Analytics ID, chiave Mapbox con domain-restriction lato provider
+- [ ] Secret server-side stanno solo in `.env` senza prefisso pubblico, letti via `process.env.X` da codice che gira SOLO server-side (API route / server component / backend PHP)
+- [ ] `.env`, `.env.local`, `.env.production` NON committati (verifica `.gitignore`)
+- [ ] Nessun secret hardcoded nel codice: grep per `api[_-]?key`, `secret`, `token`, `Bearer `, `password\s*=`
+- [ ] Verifica che nel bundle JS finale (`dist/`, `.next/static/`) non compaiano stringhe sospette: esegui `grep -r "sk_" dist/` o simili sulle chiavi che usi
+- [ ] Chiavi esposte per errore: considerarle COMPROMESSE. Ruotare immediatamente, non basta rimuoverle dal codice (sono nella storia git e nei bundle gia' distribuiti)
+
+## CHECK RAPIDO PRE-DEPLOY
+
+Prima di pushare in produzione, verifica esplicitamente questi 6 punti critici (i piu' dimenticati, specialmente in codice generato da AI):
+
+1. **API KEYS** — nessuna chiave privata nei prefissi `NEXT_PUBLIC_*` / `VITE_*` / `REACT_APP_*` / `PUBLIC_*`, ne' hardcoded nel codice client
+2. **OWNERSHIP** — ogni GET/PUT/DELETE su risorse per-utente verifica che `resource.userId == session.userId` (non basta che l'utente sia loggato)
+3. **RATE LIMIT** — applicato almeno su: login, registrazione, reset password, endpoint che chiamano AI/email/SMS (costi), upload file
+4. **AUTH + AUTHZ** — autenticazione E autorizzazione verificate su OGNI endpoint: "logged in" != "allowed to"
+5. **INJECTION** — SQL (prepared statements), NoSQL (no operatori `$` da input, Mongoose >= 8.9.5), XSS (escape output), Command (no shell da input utente)
+6. **DEPENDENCIES** — `npm audit` / `composer audit` puliti, lockfile committati, nessun `postinstall` sospetto, pacchetti top-level verificati
+
+Se anche uno solo di questi 6 e' incerto, il deploy NON e' pronto.
 
 ## FORMATO REPORT
 
